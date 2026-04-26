@@ -1,0 +1,69 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum CommentStatus {
+  pending
+  approved
+  rejected
+}
+
+model Admin {
+  id               Int       @id @default(autoincrement())
+  username         String    @unique
+  passwordHash     String    @map("password_hash")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+  reviewedComments Comment[] @relation("CommentReviewer")
+
+  @@map("admins")
+}
+
+model Blog {
+  id            Int         @id @default(autoincrement())
+  title         String
+  slug          String      @unique
+  excerpt       String
+  content       String
+  coverImageUrl String      @map("cover_image_url")
+  isPublished   Boolean     @default(false) @map("is_published")
+  publishedAt   DateTime?   @map("published_at")
+  viewCount     Int         @default(0) @map("view_count")
+  createdAt     DateTime    @default(now()) @map("created_at")
+  updatedAt     DateTime    @updatedAt @map("updated_at")
+  images        BlogImage[]
+  comments      Comment[]
+
+  @@map("blogs")
+}
+
+model BlogImage {
+  id        Int      @id @default(autoincrement())
+  blogId    Int      @map("blog_id")
+  imageUrl  String   @map("image_url")
+  sortOrder Int      @default(0) @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at")
+  blog      Blog     @relation(fields: [blogId], references: [id], onDelete: Cascade)
+
+  @@map("blog_images")
+}
+
+model Comment {
+  id                Int           @id @default(autoincrement())
+  blogId            Int           @map("blog_id")
+  authorName        String        @map("author_name")
+  content           String
+  status            CommentStatus @default(pending)
+  createdAt         DateTime      @default(now()) @map("created_at")
+  reviewedAt        DateTime?     @map("reviewed_at")
+  reviewedByAdminId Int?          @map("reviewed_by_admin_id")
+  blog              Blog          @relation(fields: [blogId], references: [id], onDelete: Cascade)
+  reviewedByAdmin   Admin?        @relation("CommentReviewer", fields: [reviewedByAdminId], references: [id])
+
+  @@map("comments")
+}
